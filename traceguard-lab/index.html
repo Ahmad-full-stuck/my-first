@@ -80,6 +80,25 @@ function makeRecords(n){
  return out;
 }
 records=makeRecords(genCount);
+function makeZummarRecords(n,startId){
+ const out=[],used=new Set(records.map(r=>r.email));
+ const chars="abcdefghijklmnopqrstuvwxyz0123456789";
+ for(let i=0;i<n;i++){
+  let email="";
+  do{
+   let token="";
+   for(let j=0;j<7;j++)token+=chars[rand(chars.length)];
+   email="zummar."+token+"."+String(1000+rand(8999))+"@example.com";
+  }while(used.has(email));
+  used.add(email);
+  const pCount=1+rand(4),pool=platforms.slice(),ps=[];
+  for(let j=0;j<pCount;j++){const ix=rand(pool.length);ps.push(pool.splice(ix,1)[0][0]);}
+  const mm=String(1+rand(12)).padStart(2,"0"),dd=String(1+rand(28)).padStart(2,"0");
+  out.push({id:startId+i,email,country:"IQ",path:["نينوى","تلعفر","زمار","مركز زمار"],platforms:ps,date:"2026-"+mm+"-"+dd,source:"SIM-ZUMMAR-"+String(1000+rand(8999)),password:"DEMO-NOT-REAL-"+Math.random().toString(36).slice(2,10).toUpperCase()});
+ }
+ return out;
+}
+
 function pathText(r){return (r.path||[]).join(" / ");}
 function getVisibleRecords(){
  let a=records;
@@ -128,6 +147,14 @@ function checkerPage(){
  '<div class="checker-layout"><div class="checker-box"><div class="eyebrow">DEMO ACCOUNT CHECKER</div><h2>افحص بريداً إلكترونياً</h2><p>لا تطلب المنصة كلمة المرور أو رمز التحقق. تتم المطابقة داخل الصفحة، ولا يُرسل البريد المدخل إلى واجهة فحص أو قاعدة بيانات.</p><div class="field"><label for="checker-email">عنوان البريد الإلكتروني</label><div class="input-row"><input id="checker-email" class="control" type="email" placeholder="name@example.com" autocomplete="off" spellcheck="false"><button class="btn primary" data-action="check-email">فحص تجريبي</button></div></div><div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap"><button class="text-btn" data-action="sample-check">استخدام العينة الجاهزة</button><span class="muted-small">'+sampleEmail+'</span></div><div id="check-result">'+(checkerResult||'<div class="result-box"><div class="result-placeholder">أدخل بريداً تجريبياً لعرض نتيجة المطابقة هنا</div></div>')+'</div></div>'+
  '<div class="card"><div class="card-head"><h3>حدود الفحص</h3><span class="tag">خصوصية أولاً</span></div><div class="checklist"><div class="check-line">'+icons.records+' مصدر البحث: عينة اصطناعية</div><div class="check-line">'+icons.country+' لا يوجد اتصال بقواعد بيانات تسريبات</div><div class="check-line">'+icons.platform+' أسماء المنصات علاقات افتراضية</div><div class="check-line">'+icons.globe+' لا تُحفظ استعلامات البريد في التطبيق</div></div><div class="callout" style="margin-top:18px">للتأكد من أمان حساب حقيقي، استخدم صفحة الأمان الرسمية لدى مزود البريد أو المنصة، وغيّر كلمة المرور وفعّل المصادقة متعددة العوامل عند الاشتباه.</div></div></div>';
 }
+
+function zummarPanel(c,path){
+ const chosen=c.id==="IQ"&&path[0]==="نينوى"&&path[1]==="تلعفر"&&path[2]==="زمار";
+ if(!chosen)return "";
+ const rows=records.filter(r=>r.country==="IQ"&&r.path[0]==="نينوى"&&r.path[1]==="تلعفر"&&r.path[2]==="زمار");
+ const preview=rows.slice(0,10).map(r=>'<div class="record-row"><div class="email-cell"><strong>'+ $esc(r.email) +'</strong><small>عنوان مولّد عشوائياً ضمن مجموعة الاختبار</small></div><span class="fake-badge">تجريبي</span></div>').join("");
+ return '<div class="card section-gap"><div class="card-head"><div><h3>مجموعة البريد — ناحية زمار</h3><small>عناوين عشوائية على النطاق المحجوز example.com</small></div><span class="tag">'+fmt(rows.length)+' عنواناً تجريبياً</span></div><div class="notice" style="margin-bottom:13px"><div><strong>بيانات اختبار اصطناعية.</strong> هذه العناوين لا تمثل حسابات أشخاص ولا يمكن استخدامها لتسجيل الدخول أو إرسال البريد.</div></div><div class="head-actions"><button class="btn primary" data-action="generate-zummar">توليد 50 بريداً عشوائياً</button><button class="btn" data-action="view-zummar-records">عرض سجلات زمار</button></div><div class="records section-gap">'+(preview||'<div class="empty">لا توجد عناوين في هذه الجلسة بعد. أنشئ مجموعة اختبار لعرضها هنا.</div>')+'</div></div>';
+}
 function geographyPage(){
  const c=getCountry(geoCountry||selectedCountry||"IQ");
  const activePath=geoPath;
@@ -139,8 +166,8 @@ function geographyPage(){
  const source=DB.sources.find(s=>s.id===c.id);
  const depthCounts=[];
  for(let i=0;i<c.levels.length;i++)depthCounts.push((function count(nodes,depth){if(depth===i)return nodes.length;return nodes.reduce((sum,n)=>sum+count(n.children||[],depth+1),0)})(c.tree,0));
- return header("geography","اختر الدولة ثم انتقل عبر المستويات الإدارية المتوفرة في مصدرها.")+notice()+
- '<div class="geo-layout"><div class="card geo-filter"><div class="card-head"><h3>تحديد الموقع</h3><span class="tag">تسلسل هرمي</span></div><div class="field"><label>الدولة</label><select class="control" id="geo-country">'+countries.map(x=>'<option value="'+x.id+'" '+(c.id===x.id?'selected':'')+'>'+x.name+'</option>').join("")+'</select></div>'+selectors+'<button class="btn primary" data-action="apply-geo">تطبيق الاختيار</button><button class="btn ghost" data-action="clear-geo">إلغاء الاختيار</button><small class="muted-small">عند عدم توفر مستوى أعمق في مصدر البلد، يظهر الحقل معطلاً بدلاً من عرض أسماء غير موثقة.</small></div>'+
+ return header("geography","اختر الدولة ثم انتقل عبر المستويات الإدارية المتوفرة في مصدرها.")+notice()+zummarPanel(c,activePath)+
+ '<div class="geo-layout"><div class="card geo-filter"><div class="card-head"><h3>تحديد الموقع</h3><span class="tag">تسلسل هرمي</span></div><div class="field"><label>الدولة</label><select class="control" id="geo-country">'+countries.map(x=>'<option value="'+x.id+'" '+(c.id===x.id?'selected':'')+'>'+x.name+'</option>').join("")+'</select></div>'+selectors+'<button class="btn primary" data-action="apply-geo">تطبيق الاختيار</button><button class="btn ghost" data-action="clear-geo">إلغاء الاختيار</button><button class="btn" data-action="select-zummar">اختيار ناحية زمار مباشرة</button><small class="muted-small">عند عدم توفر مستوى أعمق في مصدر البلد، يظهر الحقل معطلاً بدلاً من عرض أسماء غير موثقة.</small></div>'+
  '<div><div class="card geo-visual"><div class="geo-globe">'+icons.globe+'</div><div class="geo-visual-label">ADMINISTRATIVE REFERENCE / '+c.id+'</div></div><div class="geo-summary">'+stat("الوحدات المرجعية",fmt(countTree(c.tree)),"جميع المستويات المتاحة",icons.records)+stat("المستوى الأعلى",fmt(c.tree.length),c.levels[0]||"—",icons.country)+stat("مستويات التفصيل",fmt(c.levels.length),"بحسب المصدر",icons.globe)+'</div><div class="card section-gap"><div class="card-head"><div><h3>مصدر التقسيمات</h3><small>التغطية الموثقة لمجموعة الدولة</small></div><span class="tag">'+$esc(source?.license||"مرجع مفتوح")+'</span></div><p style="font-size:12px;color:#b5c3cb;line-height:1.9">'+$esc(source?.coverage||"لا توجد ملاحظات تغطية.")+'</p><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px"><a class="text-btn" href="'+$esc(source?.url||"#")+'" target="_blank" rel="noopener">فتح المصدر الأساسي ↗</a>'+(source?.additionalSources||[]).map(a=>'<a class="text-btn" href="'+$esc(a.url)+'" target="_blank" rel="noopener">'+$esc(a.name)+' ↗</a>').join("")+'</div></div></div></div>';
 }
 function platformsPage(){
@@ -206,7 +233,16 @@ document.addEventListener("click",e=>{
  if(a==="export")exportCsv();
  if(a==="clear-filters"){selectedCountry="";selectedPath=["","","",""];recordQuery="";recordPlatform="";pageNo=1;render();}
  if(a==="generate"){const slider=$("#gen-count");genCount=Number(slider?slider.value:genCount);records=makeRecords(genCount);selectedCountry="";selectedPath=["","","",""];recordPlatform=recordQuery="";pageNo=1;render();toast("تم إنشاء "+fmt(records.length)+" سجل تجريبي");}
- if(a==="apply-geo"){selectedCountry=geoCountry;selectedPath=geoPath.slice();go("records");}
+ 
+if(a==="select-zummar"){geoCountry="IQ";geoPath=["نينوى","تلعفر","زمار",""];render();}
+if(a==="generate-zummar"){
+ const nextId=Math.max(0,...records.map(r=>r.id))+1;
+ records=records.filter(r=>!(r.country==="IQ"&&r.path[0]==="نينوى"&&r.path[1]==="تلعفر"&&r.path[2]==="زمار"&&r.path[3]==="مركز زمار"));
+ records=records.concat(makeZummarRecords(50,nextId));
+ geoCountry="IQ";geoPath=["نينوى","تلعفر","زمار",""];selectedCountry="";selectedPath=["","","",""];recordPlatform="";recordQuery="";render();toast("تم توليد 50 عنواناً تجريبياً لناحية زمار");
+}
+if(a==="view-zummar-records"){selectedCountry="IQ";selectedPath=["نينوى","تلعفر","زمار",""];recordPlatform="";recordQuery="";go("records");}
+if(a==="apply-geo"){selectedCountry=geoCountry;selectedPath=geoPath.slice();go("records");}
  if(a==="clear-geo"){geoCountry="IQ";geoPath=["","","",""];selectedCountry="";selectedPath=["","","",""];go("geography");}
  if(a==="toggle-password"){const p=$("#demo-password"),hidden=p.textContent.indexOf("•")===0;p.textContent=hidden?action.dataset.password:"••••••••••••••••••";action.textContent=hidden?"إخفاء":"إظهار";}
  if(a==="close-modal"&&(e.target===action||action.classList.contains("modal-backdrop")))$("#modal-root").innerHTML="";
