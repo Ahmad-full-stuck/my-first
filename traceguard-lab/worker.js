@@ -1,11 +1,11 @@
 const COUNTRY_IDS = ["IQ", "SA", "RU", "US", "CN", "IR"];
 const RAW_BASE = "https://raw.githubusercontent.com/Ahmad-full-stuck/my-first/feat/traceguard-simulation-lab/traceguard-lab/geography/";
 const SOURCE_INFO = [
-  {id:"IQ",name:"Official Iraqi Governorates Reference Data",url:"https://github.com/Iraqi-Open-Source/official-iraqi-governorates",license:"MIT",coverage:"19 محافظة مع الأقضية والنواحي والأحياء/القرى المتاحة. بعض النواحي لا يتوفر لها حقل أحياء أو قرى."},
+  {id:"IQ",name:"Open Admin Data — Iraq (18 governorates)",url:"https://github.com/open-admin-data/iraq-administrative-divisions",license:"CC BY 4.0",coverage:"المصدر الأساسي يسرد 18 محافظة و101 قضاء و294 ناحية. أضيفت حلبجة مع قضاء واحد وخمس نواحٍ من مرجع عراقي ثانٍ. الإجمالي في هذه النسخة: 19 محافظة و102 قضاء و299 ناحية. أسماء الأحياء والقرى غير متاحة في المصدرين المستخدمين.",additionalSources:[{name:"Iraqi Official Governorates — Halabja supplement",url:"https://github.com/Iraqi-Open-Source/official-iraqi-governorates"}]},
   {id:"SA",name:"Saudi Arabia Administrative Divisions — Open Admin Data",url:"https://github.com/open-admin-data/saudi-arabia-administrative-divisions",license:"CC BY 4.0",coverage:"13 منطقة إدارية و61 محافظة في ملف المصدر. لا يتضمن هذا الملف جميع المراكز الإدارية أو النواحي."},
   {id:"RU",name:"Russia Administrative Divisions — Open Admin Data",url:"https://github.com/open-admin-data/russia-administrative-divisions",license:"CC BY 4.0",coverage:"83 كياناً فدرالياً و2,287 منطقة/مقاطعة في مجموعة المصدر؛ لا يتضمن الملف مستوى محلياً أدنى."},
-  {id:"US",name:"List of US States, Counties and Cities in JSON",url:"https://github.com/gfrancomontero/List-of-US-States-Counties-and-Cities-in-JSON-format",license:"MIT",coverage:"الولايات والمقاطعات والمدن/الأماكن وفق ملف المصدر."},
-  {id:"CN",name:"Administrative-divisions-of-China",url:"https://github.com/modood/Administrative-divisions-of-China",license:"WTFPL",coverage:"31 وحدة على مستوى المقاطعة، مع المدن والمقاطعات/الأحياء والبلدات/الشوارع حيث وردت في ملف pcas."},
+  {id:"US",name:"List of US States, Counties and Cities in JSON",url:"https://github.com/gfrancomontero/List-of-US-States-Counties-and-Cities-in-JSON-format",license:"MIT",coverage:"51 ولاية/مقاطعة اتحادية، 3,142 مقاطعة أو ما يعادلها، و33,034 مدينة/بلدة/مكان وفق ملف المصدر."},
+  {id:"CN",name:"Administrative-divisions-of-China",url:"https://github.com/modood/Administrative-divisions-of-China",license:"WTFPL",coverage:"31 وحدة على مستوى المقاطعة، و342 مدينة على مستوى المقاطعة، و2,978 مقاطعة/حي، و41,352 بلدة/شارع في ملف pcas."},
   {id:"IR",name:"List of Cities and Provinces in Iran",url:"https://github.com/sajaddp/list-of-cities-in-Iran",license:"GPL-3.0",coverage:"31 محافظة و484 شهرستان و1,193 بخش و2,777 دهستان و1,481 مدينة حقيقية في الملفات المستخدمة؛ لم تُضمّن القرى الـ99,317."}
 ];
 function unpack(nodes) {
@@ -30,9 +30,8 @@ export default {
       try {
         const responses = await Promise.all(COUNTRY_IDS.map(id => fetch(RAW_BASE + id + ".json", {headers:{"accept":"application/json"}})));
         for (const response of responses) if (!response.ok) throw new Error("Source unavailable: " + response.status);
-        const raw = await Promise.all(responses.map(response => response.json()));
-        const countries = raw.map(item => ({id:item.id,name:item.name,levels:item.levels,tree:unpack(item.tree)}));
-        const payload = "window.ADMIN_DATA = " + JSON.stringify({version:"2026-12-01",countries,sources:SOURCE_INFO}) + ";";
+        const countryJson = await Promise.all(responses.map(response => response.text()));
+        const payload = "window.ADMIN_DATA = {version:"+JSON.stringify("2026-12-01")+",sources:"+JSON.stringify(SOURCE_INFO)+",countries:["+countryJson.join(",")+"]};";
         return new Response(payload, {
           headers:{...common,"content-type":"application/javascript; charset=utf-8","cache-control":"public, max-age=3600","content-security-policy":"default-src 'none'; script-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'"}
         });
